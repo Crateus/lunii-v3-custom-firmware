@@ -1,0 +1,38 @@
+CROSS   = arm-none-eabi-
+CC      = $(CROSS)gcc
+OBJCOPY = $(CROSS)objcopy
+SIZE    = $(CROSS)size
+
+OST  = ../../external/open-story-teller/software
+FF   = $(OST)/system/ff
+INC  = -Isrc -I$(OST)/system -I$(FF)
+
+CPU     = -mcpu=cortex-m7 -mthumb -mfloat-abi=soft
+CFLAGS  = $(CPU) -Wall -Wextra -O2 -ffreestanding -fno-common -nostdlib $(INC)
+LDFLAGS = $(CPU) -nostdlib -Wl,--gc-sections -T qspi.ld
+
+LOCAL = startup ost_hal_lunii sdmmc2 diskio_sdmmc string_min audiowav
+FFSRC = ff ffsystem ff_stubs
+OBJ   = $(addprefix build-aw/,$(addsuffix .o,$(LOCAL) $(FFSRC)))
+
+vpath %.c src $(FF)
+
+all: audiowav.elf audiowav.bin
+	$(SIZE) audiowav.elf
+
+build-aw/%.o: %.c | build-aw
+	$(CC) $(CFLAGS) -c $< -o $@
+
+build-aw:
+	mkdir -p build-aw
+
+audiowav.elf: $(OBJ) qspi.ld
+	$(CC) $(LDFLAGS) $(OBJ) -lgcc -o $@
+
+audiowav.bin: audiowav.elf
+	$(OBJCOPY) -O binary $< $@
+
+clean:
+	rm -rf build-aw audiowav.elf audiowav.bin
+
+.PHONY: all clean

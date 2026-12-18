@@ -1,0 +1,37 @@
+CROSS   = arm-none-eabi-
+CC      = $(CROSS)gcc
+OBJCOPY = $(CROSS)objcopy
+SIZE    = $(CROSS)size
+
+OST  = ../../external/open-story-teller/software
+INC  = -Isrc -I$(OST)/system
+
+CPU     = -mcpu=cortex-m7 -mthumb -mfloat-abi=soft
+CFLAGS  = $(CPU) -Wall -Wextra -O2 -ffreestanding -fno-common -nostdlib $(INC) -DSD_CORE_HZ=96000000
+LDFLAGS = $(CPU) -nostdlib -Wl,--gc-sections -T qspi.ld
+
+# USB MSC (BOT/SCSI) adossé à la carte SD (SDMMC2 @96 MHz)
+LOCAL = startup usb usbtest sdmmc2
+OBJ   = $(addprefix build-usb/,$(addsuffix .o,$(LOCAL)))
+
+vpath %.c src
+
+all: usbtest.elf usbtest.bin
+	$(SIZE) usbtest.elf
+
+build-usb/%.o: %.c | build-usb
+	$(CC) $(CFLAGS) -c $< -o $@
+
+build-usb:
+	mkdir -p build-usb
+
+usbtest.elf: $(OBJ) qspi.ld
+	$(CC) $(LDFLAGS) $(OBJ) -lgcc -o $@
+
+usbtest.bin: usbtest.elf
+	$(OBJCOPY) -O binary $< $@
+
+clean:
+	rm -rf build-usb usbtest.elf usbtest.bin
+
+.PHONY: all clean

@@ -1,0 +1,24 @@
+# Build artifacts
+build/
+build-*/
+*.o
+*.elf
+*.bin
+*.hex
+*.map
+
+# Compiled host tools
+tools/asm2c32
+*.pyc
+__pycache__/
+
+# Editor / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# Never commit device dumps or secrets (original Lunii firmware, DRM key, SD backups)
+dumps/
+*.md.bin
+sd-backup/

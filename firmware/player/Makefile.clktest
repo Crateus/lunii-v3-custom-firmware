@@ -1,0 +1,37 @@
+CROSS   = arm-none-eabi-
+CC      = $(CROSS)gcc
+OBJCOPY = $(CROSS)objcopy
+SIZE    = $(CROSS)size
+
+OST  = ../../external/open-story-teller/software
+INC  = -Isrc -I$(OST)/system
+
+CPU     = -mcpu=cortex-m7 -mthumb -mfloat-abi=soft
+CFLAGS  = $(CPU) -Wall -Wextra -O2 -ffreestanding -fno-common -nostdlib $(INC)
+LDFLAGS = $(CPU) -nostdlib -Wl,--gc-sections -T qspi.ld
+
+# test écriture SD brute (pas de FatFS)
+LOCAL = startup clktest
+OBJ   = $(addprefix build-clk/,$(addsuffix .o,$(LOCAL)))
+
+vpath %.c src
+
+all: clktest.elf clktest.bin
+	$(SIZE) clktest.elf
+
+build-clk/%.o: %.c | build-clk
+	$(CC) $(CFLAGS) -c $< -o $@
+
+build-clk:
+	mkdir -p build-clk
+
+clktest.elf: $(OBJ) qspi.ld
+	$(CC) $(LDFLAGS) $(OBJ) -lgcc -o $@
+
+clktest.bin: clktest.elf
+	$(OBJCOPY) -O binary $< $@
+
+clean:
+	rm -rf build-clk clktest.elf clktest.bin
+
+.PHONY: all clean

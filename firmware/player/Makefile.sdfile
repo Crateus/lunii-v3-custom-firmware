@@ -1,0 +1,38 @@
+CROSS   = arm-none-eabi-
+CC      = $(CROSS)gcc
+OBJCOPY = $(CROSS)objcopy
+SIZE    = $(CROSS)size
+
+OST  = ../../external/open-story-teller/software
+FF   = $(OST)/system/ff
+INC  = -Isrc -I$(OST)/system -I$(FF)
+
+CPU     = -mcpu=cortex-m7 -mthumb -mfloat-abi=soft
+CFLAGS  = $(CPU) -Wall -Wextra -O2 -ffreestanding -fno-common -nostdlib $(INC)
+LDFLAGS = $(CPU) -nostdlib -Wl,--gc-sections -T qspi.ld
+
+LOCAL = startup ost_hal_lunii sdmmc2 diskio_sdmmc string_min sdfile
+FFSRC = ff ffsystem ff_stubs
+OBJ   = $(addprefix build-sf/,$(addsuffix .o,$(LOCAL) $(FFSRC)))
+
+vpath %.c src $(FF)
+
+all: sdfile.elf sdfile.bin
+	$(SIZE) sdfile.elf
+
+build-sf/%.o: %.c | build-sf
+	$(CC) $(CFLAGS) -c $< -o $@
+
+build-sf:
+	mkdir -p build-sf
+
+sdfile.elf: $(OBJ) qspi.ld
+	$(CC) $(LDFLAGS) $(OBJ) -lgcc -o $@
+
+sdfile.bin: sdfile.elf
+	$(OBJCOPY) -O binary $< $@
+
+clean:
+	rm -rf build-sf sdfile.elf sdfile.bin
+
+.PHONY: all clean
